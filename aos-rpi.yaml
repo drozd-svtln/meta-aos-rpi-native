@@ -1,0 +1,624 @@
+desc: "AosCore build for Raspberry Pi 5 (Native / Non-Xen)"
+min_ver: "0.24"
+
+variables:
+  # Image versions
+  RELEASE_VERSION: "1.0.0"
+  AOS_CORE_VERSION: "9.2.2"
+  ROOTFS_REF_VERSION: "1.0.0"
+
+  # meta layers revisions
+  OPENEMBEDDED_CORE_REV: "1dc4b90903b014a610c753ce0cc65b343a17796b"
+  BITBAKE_REV: "33581c84f3a85008239acbd940501a35de48dc91"
+  META_OPENEMBEDDED_REV: "e720cf76b3437f106682805e21e9dfcd0558d6ea"
+  META_VIRTUALIZATION_REV: "964b5c0f2bc99659767faa0a2f5d002c2da4ed13"
+  META_SECURITY_REV: "3b3a25cf5d2dc252815b182daa0dbd6c9fb65d91"
+  META_SELINUX_REV: "7c653ad89dda04c6433c0c16e9abf28777655f43"
+  META_RASPBERRY_REV: "39feb5cd54a513e7864fe4e096bbdb4073e78b05"
+  META_AOS_REV: "v%{AOS_CORE_VERSION}"
+  META_AOS_RPI_REV: "v%{RELEASE_VERSION}"
+
+  # Build configuration
+  YOCTOS_WORK_DIR: "yocto"
+
+  INSTALL_BUILD_DIR: "build-install"
+  OS_BUILD_DIR: "build-os-%{NODE_TYPE}"
+
+  # SELinux config
+  SELINUX_BOOT_ARGS: ""
+
+  # Aos config
+  AOS_UNIT_MODEL: "aos-rpi-native"
+  AOS_UNIT_VERSION: "1.0.0"
+
+  AOS_COMPONENT_RUNTIME_PREFIX: "%{AOS_UNIT_MODEL}-%{AOS_UNIT_VERSION}-%{NODE_TYPE}-%{MACHINE}-%{OS_ROOT}-"
+
+  # Aos node configuration
+  MAIN_NODE_HOSTNAME: "main"
+  MAIN_NODE_IP: "10.0.0.100"
+
+  AOS_BASE_IMAGE: "aos-image-rpi"
+  AOS_INSTALL_IMAGE: "core-image-minimal"
+
+  # Node info
+  AOS_ARCHITECTURE: "arm64"
+  AOS_ARCHITECTURE_VARIANT: ""
+  AOS_OS: "linux"
+  AOS_OS_VERSION: ""
+
+common_data:
+  common_yocto_sources: &COMMON_YOCTO_SOURCES
+    - type: git
+      url: "https://git.openembedded.org/openembedded-core"
+      rev: "%{OPENEMBEDDED_CORE_REV}"
+
+    - type: git
+      url: "https://git.openembedded.org/bitbake"
+      rev: "%{BITBAKE_REV}"
+
+    - type: git
+      url: "https://git.openembedded.org/meta-openembedded"
+      rev: "%{META_OPENEMBEDDED_REV}"
+
+    - type: git
+      url: "https://git.yoctoproject.org/meta-virtualization"
+      rev: "%{META_VIRTUALIZATION_REV}"
+
+    - type: git
+      url: "https://git.yoctoproject.org/meta-security"
+      rev: "%{META_SECURITY_REV}"
+
+    - type: git
+      url: "https://git.yoctoproject.org/meta-selinux"
+      rev: "%{META_SELINUX_REV}"
+
+    - type: git
+      url: "https://github.com/aosedge/meta-aos.git"
+      rev: "%{META_AOS_REV}"
+
+    - type: git
+      url: "https://github.com/aosedge/meta-aos-rpi-native.git"
+      rev: "%{META_AOS_RPI_REV}"
+
+  common_conf: &COMMON_CONF
+    - [SSTATE_DIR, "${TOPDIR}/../../../common_data/sstate"]
+    - [DL_DIR, "${TOPDIR}/../../../common_data/downloads"]
+
+    # Init manager
+    - [INIT_MANAGER, "systemd"]
+
+    # Serial console
+    - [SERIAL_CONSOLES, "115200;ttyAMA0"]
+
+    # Skip warning about missing "virtualization" distro feature
+    - [SKIP_META_VIRT_SANITY_CHECK, "1"]
+
+    # Do not install kernel image to rootfs to decrease initrd size
+    - ["RDEPENDS_${KERNEL_PACKAGE_NAME}-base", ""]
+
+    # Distro features
+    - [
+        DISTRO_FEATURES:remove,
+        "x11 gtk gobject-introspection-data nfc irda zeroconf 3g sysvinit
+        acl alsa argp pcmcia usbgadget opengl ptest multiarch wayland
+        vulkan sysvinit xen",
+      ]
+    # Remove ptest to reduce the build time
+    - [DISTRO_FEATURES:remove, "ptest"]
+
+    # Enable security features
+    - [DISTRO_FEATURES:append, " security"]
+
+  os_common_layers: &OS_COMMON_LAYERS
+    - "../meta-virtualization"
+    - "../meta-openembedded/meta-oe"
+    - "../meta-openembedded/meta-networking"
+    - "../meta-openembedded/meta-perl"
+    - "../meta-openembedded/meta-python"
+    - "../meta-openembedded/meta-filesystems"
+    - "../meta-security"
+    - "../meta-selinux"
+    - "../meta-raspberrypi"
+    - "../meta-aos"
+    - "../meta-aos-rpi-native/meta-aos-native-rpi-common"
+
+  common_os_conf: &COMMON_OS_CONF
+    # Disable volatile log (replaces VOLATILE_LOG_DIR = "no")
+    - [FILESYSTEM_PERMS_TABLES:remove, "files/fs-perms-volatile-log.txt"]
+
+    # Generate ext4 image files
+    - [IMAGE_FSTYPES:append, " ext4"]
+
+    # Initramfs configuration
+    - [INITRAMFS_IMAGE, "aos-image-initramfs"]
+    - [INITRAMFS_IMAGE_BUNDLE, "1"]
+
+    # Unit model
+    - [AOS_UNIT_MODEL, "%{AOS_UNIT_MODEL}"]
+    - [AOS_UNIT_VERSION, "%{AOS_UNIT_VERSION}"]
+
+    # Image versions
+    - [AOS_ROOTFS_IMAGE_VERSION, "%{RELEASE_VERSION}"]
+    - [AOS_BOOT_IMAGE_VERSION, "%{RELEASE_VERSION}"]
+
+    # Requires to properly generate Aos FOTA
+    - [IMAGE_BASENAME, "%{AOS_BASE_IMAGE}"]
+
+components:
+  os:
+    default: true
+    build-dir: "%{YOCTOS_WORK_DIR}"
+    sources:
+      - *COMMON_YOCTO_SOURCES
+      - type: git
+        url: "https://git.yoctoproject.org/meta-raspberrypi"
+        rev: "%{META_RASPBERRY_REV}"
+
+    builder:
+      type: yocto
+      base_distro: "openembedded-core"
+      work_dir: "%{OS_BUILD_DIR}"
+      conf:
+        - *COMMON_CONF
+        - *COMMON_OS_CONF
+        - [DISTRO, "aos-core"]
+        - [MACHINE, "%{MACHINE}"]
+        - [RPI_SOC_FAMILY, "%{SOC_FAMILY}"]
+        - [PREFERRED_VERSION_u-boot, "2024.04"]
+
+        # RPI specific
+        - [ENABLE_UART, "1"]
+        - [RPI_USE_U_BOOT, "1"]
+        - [PREFERRED_PROVIDER_u-boot-default-script, "u-boot-default-script"]
+        - [KERNEL_IMAGETYPE_UBOOT, "Image"]
+        - [
+            OS_BOOTARGS,
+            "console=ttyAMA0,115200 root=/dev/%{OS_BLK_DEV}1 rootfstype=ext4 rootwait quiet ro
+            cgroup_no_v1=all systemd.unified_cgroup_hierarchy=1 cgroup_enable=memory
+            ${@bb.utils.contains('DISTRO_FEATURES', 'selinux', '%{SELINUX_BOOT_ARGS}', '', d)}
+            vardir.disk=/dev/%{OS_BLK_DEV}2
+            opendisk.target=/dev/%{OS_BLK_DEV}3
+            opendisk.pkcs11=optee
+            aosupdate.disk=/dev/aosvg/workdirs
+            aosupdate.path=sm/runtimes/rootfs
+            ${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'aosupdate.selinux_module=/usr/share/selinux/aos/base.pp', '', d)}",
+          ]
+        - [AOS_COMPONENT_RUNTIME_PREFIX, "%{AOS_COMPONENT_RUNTIME_PREFIX}"]
+        - [AOS_NODE_TYPE, "%{AOS_NODE_TYPE}"]
+        - [AOS_DNS_IP, "%{MAIN_NODE_IP}"]
+
+        - [AOS_ARCHITECTURE, "%{AOS_ARCHITECTURE}"]
+        - [AOS_ARCHITECTURE_VARIANT, "%{AOS_ARCHITECTURE_VARIANT}"]
+        - [AOS_OS, "%{AOS_OS}"]
+        - [AOS_OS_VERSION, "%{AOS_OS_VERSION}"]
+
+      build_target: "%{AOS_BASE_IMAGE}"
+      layers:
+        - *OS_COMMON_LAYERS
+
+      target_images:
+        - "tmp/deploy/images/%{MACHINE}/bootfiles"
+        - "tmp/deploy/images/%{MACHINE}/Image.gz-initramfs-%{MACHINE}.bin"
+        - "tmp/deploy/images/%{MACHINE}/u-boot-%{MACHINE}.bin"
+        - "tmp/deploy/images/%{MACHINE}/boot.scr"
+        - "tmp/deploy/images/%{MACHINE}/bcm2712-rpi-5-b.dtb"
+        - "tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}.rootfs.ext4"
+        - "tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}-var.ext4"
+        - "tmp/deploy/images/%{MACHINE}/aos/boot/version"
+        - "tmp/deploy/images/%{MACHINE}/aos/ta"
+
+  aos-sdk:
+    builder:
+      type: custom_script
+      work_dir: "workdir"
+      script: "../yocto/meta-aos/scripts/sdk_builder.py"
+      target_images:
+        - "../output/sdk"
+
+      additional_deps:
+        - "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}.rootfs.ext4"
+
+      sdk:
+        yocto_dir: "../%{YOCTOS_WORK_DIR}"
+        build_dir: "%{OS_BUILD_DIR}"
+        output_dir: "../output/sdk"
+        base_image: "%{AOS_BASE_IMAGE}"
+
+  install:
+    default: true
+    build-dir: "%{YOCTOS_WORK_DIR}"
+    sources:
+      - *COMMON_YOCTO_SOURCES
+      - type: git
+        url: "https://git.yoctoproject.org/meta-raspberrypi"
+        rev: "%{META_RASPBERRY_REV}"
+
+    builder:
+      type: yocto
+      base_distro: "openembedded-core"
+      work_dir: "%{INSTALL_BUILD_DIR}"
+      conf:
+        - *COMMON_CONF
+        - [MACHINE, "%{MACHINE}"]
+        - [CMDLINE_AOS_DISK, "%{OS_BLK_DEV}"]
+        - [LICENSE_FLAGS_ACCEPTED, "synaptics-killswitch"]
+
+        # Generate ext4 image files rpi-sdimg
+        - [IMAGE_FSTYPES, "rpi-sdimg"]
+        - [SDIMG_VFAT_DEPLOY, "1"]
+        - [SDIMG_ROOTFS_TYPE, "ext4"]
+        - [BOOT_SPACE, "262144"]
+        - [
+            RPI_SDIMG_EXTRA_DEPENDS,
+            "initramfs-aos-install:do_install rpi-cmdline:do_deploy rpi-config:do_deploy",
+          ]
+
+        # Initramfs configuration
+        - [INITRAMFS_IMAGE, "aos-install-initramfs"]
+        - [INITRAMFS_IMAGE_BUNDLE, "1"]
+        - [INITRAMFS_MAXSIZE, "524288"]
+
+        # RPI specific
+        - [ENABLE_UART, "1"]
+
+      build_target: "%{AOS_INSTALL_IMAGE}"
+      layers:
+        - "../meta-openembedded/meta-oe"
+        - "../meta-openembedded/meta-networking"
+        - "../meta-openembedded/meta-perl"
+        - "../meta-openembedded/meta-python"
+        - "../meta-raspberrypi"
+        - "../meta-aos-rpi-native/meta-aos-native-rpi-install"
+
+      target_images:
+        - "tmp/deploy/images/%{MACHINE}/%{AOS_INSTALL_IMAGE}-%{MACHINE}.rootfs.vfat"
+
+  install_archive:
+    build-dir: "%{INSTALL_BUILD_DIR}"
+    builder:
+      type: custom_script
+      args: "%{OS_ROOT}"
+      script: "../scripts/image_archive.sh"
+
+      additional_deps:
+        - "boot-%{NODE_TYPE}-%{OS_ROOT}.img"
+        - "rootfs-%{NODE_TYPE}-%{OS_ROOT}.img"
+
+      target_images:
+        - "../boot-%{NODE_TYPE}-%{OS_ROOT}.img.gz"
+        - "../rootfs-%{NODE_TYPE}-%{OS_ROOT}.img.gz"
+
+  layers:
+    builder:
+      type: custom_script
+      work_dir: "workdir"
+      script: "../yocto/meta-aos/scripts/layer_builder.py"
+      target_images:
+        - "../output/layers/config.yaml"
+        - "../output/layers/kuksa-client/%{AOS_OS}-%{AOS_ARCHITECTURE}-1.0.0.tar.gz"
+        - "../output/layers/pylibs/%{AOS_OS}-%{AOS_ARCHITECTURE}-1.0.0.tar.gz"
+        - "../output/layers/rpilibs/%{AOS_OS}-%{AOS_ARCHITECTURE}-1.0.0.tar.gz"
+
+      additional_deps:
+        - "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}.rootfs.ext4"
+
+      layers:
+        architecture: "%{AOS_ARCHITECTURE}"
+        os: "%{AOS_OS}"
+        output_dir: "../output/layers"
+        publisher:
+          company: "EPAM Systems"
+
+        publish:
+          tlsKey: "aos-user-oem.p12"
+
+        yocto_dir: "../%{YOCTOS_WORK_DIR}"
+        build_dir: "%{OS_BUILD_DIR}"
+        base_image: "%{AOS_BASE_IMAGE}"
+        items:
+          kuksa-client:
+            target: "aos-kuksa-client-layer"
+            version: "1.0.0"
+
+          pylibs:
+            target: "aos-pylibs-layer"
+            version: "1.0.0"
+
+          rpilibs:
+            target: "aos-rpilibs-layer"
+            version: "1.0.0"
+
+  fota:
+    builder:
+      type: custom_script
+      work_dir: "workdir"
+      script: "../yocto/meta-aos/scripts/fota_builder.py"
+      target_images:
+        - "../output/fota"
+
+      additional_deps:
+        - "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}.rootfs.ext4"
+
+      components:
+        architecture: "%{AOS_ARCHITECTURE}"
+        os: "%{AOS_OS}"
+        output_dir: "../output/fota"
+        publisher:
+          company: "EPAM Systems"
+
+        publish:
+          tlsKey: "aos-user-oem.p12"
+
+        work_dir: "workdir"
+        items:
+          rootfs-full:
+            componentType: "%{AOS_COMPONENT_RUNTIME_PREFIX}rootfs"
+            mediaType: "application/vnd.aos.image.component.full.v1+squashfs"
+            enabled: true
+            method: "overlay"
+            ostree_repo: "../../ostree_repo/%{AOS_NODE_TYPE}-rootfs"
+            yocto_dir: "../%{YOCTOS_WORK_DIR}"
+            build_dir: "%{OS_BUILD_DIR}"
+            type: "full"
+            title: "Aos RPI %{AOS_NODE_TYPE} rootfs full image"
+            description: "Aos RPI %{AOS_NODE_TYPE} rootfs full image for ${MACHINE}"
+            version: "%{RELEASE_VERSION}"
+            fileName: "%{AOS_NODE_TYPE}-rootfs-full-%{RELEASE_VERSION}.squashfs"
+            exclude:
+              - "home/*"
+              - "var/*"
+
+          rootfs-incremental:
+            componentType: "%{AOS_COMPONENT_RUNTIME_PREFIX}rootfs"
+            mediaType: "application/vnd.aos.image.component.inc.v1+squashfs"
+            enabled: false
+            method: "overlay"
+            ostree_repo: "../../ostree_repo/%{AOS_NODE_TYPE}-rootfs"
+            yocto_dir: "../%{YOCTOS_WORK_DIR}"
+            build_dir: "%{OS_BUILD_DIR}"
+            type: "incremental"
+            title: "Aos RPI %{AOS_NODE_TYPE} rootfs incremental image"
+            description: "Aos RPI %{AOS_NODE_TYPE} rootfs incremental image for ${MACHINE}"
+            version: "%{RELEASE_VERSION}"
+            requiredVersion: "%{ROOTFS_REF_VERSION}"
+            fileName: "%{AOS_NODE_TYPE}-rootfs-incremental-%{RELEASE_VERSION}.squashfs"
+            exclude:
+              - "home/*"
+              - "var/*"
+
+images:
+  boot-%{NODE_TYPE}-%{OS_ROOT}:
+    type: gpt
+    desc: "Full RPI image"
+    sector_size: 512
+    partitions:
+      boot:
+        gpt_type: ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+        type: vfat
+        size: 512 MiB
+        items:
+          "/": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/bootfiles"
+          "Image.gz": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/Image.gz-initramfs-%{MACHINE}.bin"
+          "u-boot": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/u-boot-%{MACHINE}.bin"
+          "boot.scr": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/boot.scr"
+          "bcm2712-rpi-5-b.dtb": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/bcm2712-rpi-5-b.dtb"
+          "aos/version": "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/aos/boot/version"
+
+  rootfs-%{NODE_TYPE}-%{OS_ROOT}:
+    type: gpt
+    desc: "Full RPI image"
+    sector_size: 512
+    partitions:
+      os_rootfs:
+        gpt_type: B921B045-1DF0-41C3-AF44-4C6F280D3FAE
+        type: raw_image
+        image_path: "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}.rootfs.ext4"
+
+      os_var:
+        gpt_type: B921B045-1DF0-41C3-AF44-4C6F280D3FAE
+        type: raw_image
+        image_path: "%{YOCTOS_WORK_DIR}/%{OS_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_BASE_IMAGE}-%{MACHINE}-var.ext4"
+
+      os_aos:
+        gpt_type: CA7D7CCB-63ED-4C53-861C-1742536059CC
+        type: empty
+        size: 16384 MiB
+
+  install-%{NODE_TYPE}-%{OS_ROOT}:
+    type: gpt
+    desc: "Full RPI image"
+    sector_size: 512
+    partitions:
+      boot:
+        gpt_type: C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+        type: raw_image
+        sparse: false
+        image_path: "%{YOCTOS_WORK_DIR}/%{INSTALL_BUILD_DIR}/tmp/deploy/images/%{MACHINE}/%{AOS_INSTALL_IMAGE}-%{MACHINE}.rootfs.vfat"
+
+      install:
+        gpt_type: ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+        type: ext4
+        size: 512 MiB
+        items:
+          "boot.img.gz": "boot-%{NODE_TYPE}-%{OS_ROOT}.img.gz"
+          "rootfs.img.gz": "rootfs-%{NODE_TYPE}-%{OS_ROOT}.img.gz"
+
+parameters:
+  MACHINE:
+    desc: "Raspberry Pi machine"
+    rpi5:
+      default: true
+      overrides:
+        variables:
+          MACHINE: "raspberrypi5"
+          SOC_FAMILY: "bcm2712"
+
+  NODE_TYPE:
+    desc: "Node type to build"
+    "single":
+      default: true
+      overrides:
+        variables:
+          AOS_NODE_TYPE: "%{AOS_UNIT_MODEL}-single"
+          NODE_TYPE: "single"
+
+        components:
+          os:
+            builder:
+              conf:
+                - [AOS_MAIN_NODE, "1"]
+                - [AOS_NODE_IP, "%{MAIN_NODE_IP}"]
+                - [AOS_USE_DHCP, "1"]
+                - [AOS_HOSTS:append, " %{MAIN_NODE_IP}=%{MAIN_NODE_HOSTNAME}"]
+
+              layers:
+                - "../meta-aos-rpi-native/meta-aos-native-rpi-main"
+
+    "main":
+      overrides:
+        variables:
+          AOS_NODE_TYPE: "%{AOS_UNIT_MODEL}-main"
+          NODE_TYPE: "main"
+
+        components:
+          os:
+            builder:
+              conf:
+                - [AOS_MAIN_NODE, "1"]
+                - [AOS_NODE_IP, "%{MAIN_NODE_IP}"]
+                - [AOS_NODE_GW_IP, "10.0.0.1"]
+                - [AOS_USE_DHCP, "0"]
+                - [AOS_HOSTS:append, " %{MAIN_NODE_IP}=%{MAIN_NODE_HOSTNAME}"]
+
+              layers:
+                - "../meta-aos-rpi-native/meta-aos-native-rpi-main"
+
+    "secondary":
+      overrides:
+        variables:
+          AOS_NODE_TYPE: "%{AOS_UNIT_MODEL}-secondary"
+          NODE_TYPE: "secondary"
+
+        components:
+          os:
+            builder:
+              conf:
+                - [AOS_MAIN_NODE, "0"]
+                - [AOS_USE_DHCP, "1"]
+
+              layers:
+                - "../meta-aos-rpi-native/meta-aos-native-rpi-node"
+
+  DEBUG_TWEAKS:
+    desc: "Allow configure build with debug-tweaks."
+    disabled:
+      default: true
+
+    enabled:
+      default: false
+      overrides:
+        common_data:
+          common_conf:
+            - [EXTRA_IMAGE_FEATURES:append, " allow-empty-password allow-root-login empty-root-password post-install-logging"]
+
+  OS_ROOT:
+    desc: "OS root device"
+    usb:
+      default: true
+      overrides:
+        variables:
+          OS_ROOT: usb
+          OS_BLK_DEV: "sda"
+
+    nvme:
+      overrides:
+        variables:
+          OS_ROOT: nvme
+          OS_BLK_DEV: "nvme0n1p"
+
+  SELINUX:
+    desc: "Enables SELinux"
+    enabled:
+      overrides:
+        variables:
+          SELINUX_BOOT_ARGS: "security=selinux"
+
+        common_data:
+          common_os_conf:
+            - [DISTRO_FEATURES:append, " acl xattr pam selinux"]
+            - [FIRST_BOOT_RELABEL, "1"]
+            - [PREFERRED_PROVIDER_virtual/refpolicy, "refpolicy-aos"]
+            - [
+                "SKIP_RECIPE[uutils-coreutils]",
+                "it caused build issue and we don't need it",
+              ]
+
+    permissive:
+      overrides:
+        variables:
+          SELINUX_BOOT_ARGS: "security=selinux enforcing=0"
+
+        common_data:
+          common_os_conf:
+            - [DISTRO_FEATURES:append, " acl xattr pam selinux"]
+            - [FIRST_BOOT_RELABEL, "1"]
+            - [PREFERRED_PROVIDER_virtual/refpolicy, "refpolicy-aos"]
+            - [
+                "SKIP_RECIPE[uutils-coreutils]",
+                "it caused build issue and we don't need it",
+              ]
+
+    disabled:
+      default: true
+
+  WITH_BENCHMARK:
+    desc: "Enable benchmark tools"
+    yes:
+      overrides:
+        common_data:
+          common_conf:
+            - [DISTRO_FEATURES:append, " benchmark"]
+
+    no:
+      default: true
+
+  WITH_FASTDDS:
+    desc: "Enable Fast DDS"
+    "yes":
+      overrides:
+        common_data:
+          common_conf:
+            - [DISTRO_FEATURES:append, " fastdds"]
+
+    "no":
+      default: true
+
+  DEVELOP:
+    desc: "Build development version"
+    "yes":
+      overrides:
+        variables:
+          OPENEMBEDDED_CORE_REV: "wrynose"
+          BITBAKE_REV: "yocto-6.0"
+          META_OPENEMBEDDED_REV: "wrynose"
+          META_VIRTUALIZATION_REV: "wrynose"
+          META_SECURITY_REV: "wrynose"
+          META_SELINUX_REV: "wrynose"
+          META_RASPBERRY_REV: "wrynose"
+          META_AOS_REV: "develop"
+          META_AOS_RPI_REV: "develop"
+
+    "no":
+      default: true
+
+  CACHE_LOCATION:
+    desc: "Indicated where cache and downloads are stored: inside build dir or outside."
+    outside:
+      default: true
+
+    inside:
+      overrides:
+        common_data:
+          common_conf:
+            - [SSTATE_DIR, "${TOPDIR}/../../common_data/sstate"]
+            - [DL_DIR, "${TOPDIR}/../../common_data/downloads"]
