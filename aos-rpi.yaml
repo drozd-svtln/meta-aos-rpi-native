@@ -14,6 +14,7 @@ variables:
   META_VIRTUALIZATION_REV: "964b5c0f2bc99659767faa0a2f5d002c2da4ed13"
   META_SECURITY_REV: "3b3a25cf5d2dc252815b182daa0dbd6c9fb65d91"
   META_SELINUX_REV: "7c653ad89dda04c6433c0c16e9abf28777655f43"
+  META_ARM_REV: "673e8d7c5dcd14de58092eb73e6ecc5eee5c1735"
   META_RASPBERRY_REV: "39feb5cd54a513e7864fe4e096bbdb4073e78b05"
   META_AOS_REV: "v%{AOS_CORE_VERSION}"
   META_AOS_RPI_REV: "v%{RELEASE_VERSION}"
@@ -73,6 +74,10 @@ common_data:
       rev: "%{META_SELINUX_REV}"
 
     - type: git
+      url: "https://git.yoctoproject.org/meta-arm"
+      rev: "%{META_ARM_REV}"
+
+    - type: git
       url: "https://github.com/aosedge/meta-aos.git"
       rev: "%{META_AOS_REV}"
 
@@ -94,7 +99,7 @@ common_data:
     - [SKIP_META_VIRT_SANITY_CHECK, "1"]
 
     # Do not install kernel image to rootfs to decrease initrd size
-    - ["RDEPENDS_${KERNEL_PACKAGE_NAME}-base", ""]
+    - ["RRECOMMENDS:${KERNEL_PACKAGE_NAME}-base", ""]
 
     # Distro features
     - [
@@ -121,6 +126,8 @@ common_data:
     - "../meta-raspberrypi"
     - "../meta-aos"
     - "../meta-aos-rpi-native/meta-aos-native-rpi-common"
+    - "../meta-arm/meta-arm"
+    - "../meta-arm/meta-arm-toolchain"
 
   common_os_conf: &COMMON_OS_CONF
     # Disable volatile log (replaces VOLATILE_LOG_DIR = "no")
@@ -164,7 +171,9 @@ components:
         - [DISTRO, "aos-core"]
         - [MACHINE, "%{MACHINE}"]
         - [RPI_SOC_FAMILY, "%{SOC_FAMILY}"]
-        - [PREFERRED_VERSION_u-boot, "2024.04"]
+        - [OS_NAME, "native"]
+        - [PREFERRED_VERSION_u-boot, "1:2026.01%"]
+        - [LICENSE_FLAGS_ACCEPTED, "synaptics-killswitch"]
 
         # RPI specific
         - [ENABLE_UART, "1"]
@@ -604,6 +613,7 @@ parameters:
           META_VIRTUALIZATION_REV: "wrynose"
           META_SECURITY_REV: "wrynose"
           META_SELINUX_REV: "wrynose"
+          META_ARM_REV: "wrynose"
           META_RASPBERRY_REV: "wrynose"
           META_AOS_REV: "develop"
           META_AOS_RPI_REV: "develop"
