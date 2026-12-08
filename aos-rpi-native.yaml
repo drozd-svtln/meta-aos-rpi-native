@@ -82,8 +82,8 @@ common_data:
       rev: "%{META_AOS_REV}"
 
     - type: git
-      url: "https://github.com/aosedge/meta-aos-rpi-native.git"
-      rev: "%{META_AOS_RPI_REV}"
+      url: "https://github.com/drozd-svtln/meta-aos-rpi-native.git"
+      rev: "dev"
 
   common_conf: &COMMON_CONF
     - [SSTATE_DIR, "${TOPDIR}/../../../common_data/sstate"]
