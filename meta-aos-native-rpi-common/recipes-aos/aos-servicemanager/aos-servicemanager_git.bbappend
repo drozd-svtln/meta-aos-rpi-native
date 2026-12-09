@@ -2,6 +2,8 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 DEPENDS:append = " efivar"
 
+CXXFLAGS:append = " -Wno-error=deprecated-declarations"
+
 SRC_URI += "\
     file://optee-identity.conf \
     file://grpc-dns-resolver.conf \

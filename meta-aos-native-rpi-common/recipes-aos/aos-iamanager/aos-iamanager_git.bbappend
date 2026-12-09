@@ -5,6 +5,7 @@ SRC_URI:append = " \
     file://grpc-dns-resolver.conf \
     file://remove-deprovision.conf \
 "
+CXXFLAGS:append = " -Wno-error=deprecated-declarations"
 
 RDEPENDS:${PN} += "\
     aos-setupdisk \
