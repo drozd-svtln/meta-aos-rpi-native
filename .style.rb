@@ -4,4 +4,4 @@ rule 'MD029', :style => 'ordered'
 # allow some formatting that GitHub recommends
 rule 'MD033', :allowed_elements => 'sub, sup, ins'
 # set 120 characters limit
-rule 'MD013', :line_length => 120
+rule 'MD013', :line_length => 120, :ignore_code_blocks => true
