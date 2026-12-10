@@ -25,6 +25,7 @@ deprovision_async() {
 
         # use systemctl stop all aos.target services instead of systemctl stop aos.target, because this approach doesn't wait
         # all services really stopped.
+        # shellcheck disable=SC2046
         systemctl stop -- $(systemctl show -p Wants aos.target | cut -d= -f2)
 
         remove_firewall_rules
