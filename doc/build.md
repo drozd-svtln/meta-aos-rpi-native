@@ -30,23 +30,23 @@
 
 ## Fetch
 
-You can fetch/clone this whole repository, but you actually only need one file from it: `aos-rpi.yaml`.
+You can fetch/clone this whole repository, but you actually only need one file from it: `aos-rpi-native.yaml`.
 During the build `moulin` will fetch this repository again into `yocto/` directory. So, to reduce possible confuse,
-we recommend to download only `aos-rpi.yaml`:
+we recommend to download only `aos-rpi-native.yaml`:
 
 ```console
-curl -O https://raw.githubusercontent.com/aosedge/meta-aos-rpi-native/main/aos-rpi.yaml
+curl -O https://raw.githubusercontent.com/aosedge/meta-aos-rpi-native/main/aos-rpi-native.yaml
 ```
 
 ## Build
 
-Moulin is used to generate Ninja build file: `moulin aos-rpi.yaml`. This project provides number of additional
+Moulin is used to generate Ninja build file: `moulin aos-rpi-native.yaml`. This project provides number of additional
 parameters. You can check them with`--help-config` command line option:
 
 ```console
-moulin aos-rpi.yaml --help-config
+moulin aos-rpi-native.yaml --help-config
 
-usage: moulin aos-rpi.yaml [--MACHINE {rpi5}] [--NODE_TYPE {single,main,secondary}] [--DEBUG_TWEAKS {disabled,enabled}] [--OS_ROOT {usb,nvme}]
+usage: moulin aos-rpi-native.yaml [--MACHINE {rpi5}] [--NODE_TYPE {single,main,secondary}] [--DEBUG_TWEAKS {disabled,enabled}] [--OS_ROOT {usb,nvme}]
                            [--SELINUX {enabled,permissive,disabled}] [--WITH_BENCHMARK {yes,no}] [--WITH_FASTDDS {yes,no}] [--DEVELOP {yes,no}] [--CACHE_LOCATION {outside,inside}]
 
 Config file description: AosCore build for Raspberry Pi 5 (Native / Non-Xen)
@@ -108,14 +108,14 @@ The configuration depends on `NODE_TYPE` and `OS_ROOT` options.
 ### Build install image for usb single node
 
 ```console
-moulin aos-rpi.yaml --NODE_TYPE=single --OS_ROOT=usb
+moulin aos-rpi-native.yaml --NODE_TYPE=single --OS_ROOT=usb
 ninja install-single-usb.img
 ```
 
 ### Build install image for NVMe single node
 
 ```console
-moulin aos-rpi.yaml --NODE_TYPE=single --OS_ROOT=nvme
+moulin aos-rpi-native.yaml --NODE_TYPE=single --OS_ROOT=nvme
 ninja install-single-nvme.img
 ```
 

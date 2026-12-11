@@ -54,7 +54,7 @@ jobs:
     - name: Get YAML
       uses: actions/checkout@v4
       with:
-        sparse-checkout: aos-rpi.yaml
+        sparse-checkout: aos-rpi-native.yaml
         sparse-checkout-cone-mode: false
     - name: Install dependencies
       run: |
@@ -64,7 +64,7 @@ jobs:
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
     - name: Fetch all layers
       run: |
-        moulin aos-rpi.yaml
+        moulin aos-rpi-native.yaml
         ninja fetch-os
     - name: Checkout
       uses: actions/checkout@master

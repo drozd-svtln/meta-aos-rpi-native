@@ -66,10 +66,10 @@ jobs:
           echo "Previous version: $prev_version"
 
           mkdir build
-          cp aos-rpi.yaml build/
+          cp aos-rpi-native.yaml build/
 
-          sed -i "s/RELEASE_VERSION: \"[^\"]*\"/RELEASE_VERSION: \"$version\"/" build/aos-rpi.yaml
-          sed -i "s/ROOTFS_REF_VERSION: \"[^\"]*\"/ROOTFS_REF_VERSION: \"$prev_version\"/" build/aos-rpi.yaml
+          sed -i "s/RELEASE_VERSION: \"[^\"]*\"/RELEASE_VERSION: \"$version\"/" build/aos-rpi-native.yaml
+          sed -i "s/ROOTFS_REF_VERSION: \"[^\"]*\"/ROOTFS_REF_VERSION: \"$prev_version\"/" build/aos-rpi-native.yaml
 
           echo "Build docker"
 
@@ -83,9 +83,9 @@ jobs:
 
               echo "Building image $target_name"
 
-              docker/run_docker.sh -n -w build -- moulin aos-rpi.yaml --OS_ROOT="$root_type" \
-                                                                      --NODE_TYPE="$node_type" \
-                                                                      --CACHE_LOCATION=inside
+              docker/run_docker.sh -n -w build -- moulin aos-rpi-native.yaml --OS_ROOT="$root_type" \
+                                                                             --NODE_TYPE="$node_type" \
+                                                                             --CACHE_LOCATION=inside
 
               docker/run_docker.sh -n -w build -- ninja "$target_name"
 
@@ -114,8 +114,8 @@ jobs:
             done
           done
 
-          docker/run_docker.sh -n -w build -- moulin aos-rpi.yaml --NODE_TYPE=single \
-                                                                  --CACHE_LOCATION=inside
+          docker/run_docker.sh -n -w build -- moulin aos-rpi-native.yaml --NODE_TYPE=single \
+                                                                         --CACHE_LOCATION=inside
 
           echo "Build layers"
 

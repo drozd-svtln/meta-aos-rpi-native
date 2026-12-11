@@ -15,13 +15,13 @@ support outside cache location. Though, `CACHE_LOCATION` parameter should be set
 ## Build install image for usb
 
 ```console
-moulin aos-rpi.yaml --OS_ROOT=usb
+moulin aos-rpi-native.yaml --OS_ROOT=usb
 ninja install-usb.img
 ```
 
 ## Build install image for NVMe
 
 ```console
-moulin aos-rpi.yaml --OS_ROOT=nvme
+moulin aos-rpi-native.yaml --OS_ROOT=nvme
 ninja install-nvme.img
 ```

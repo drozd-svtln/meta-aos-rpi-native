@@ -16,7 +16,7 @@ Your network configuration (router settings for example) should match the below 
 
 The main node's static address is configured during yocto build.
 You can change the IP address and build main/secondary images yourself: update static IP
-and gateway IP in [yaml](../aos-rpi.yaml) file.
+and gateway IP in [yaml](../aos-rpi-native.yaml) file.
 
 ## Flash AosCore install image to SD card using Raspberry Pi Imager
 
