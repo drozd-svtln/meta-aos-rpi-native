@@ -181,11 +181,11 @@ components:
         - [
             OS_BOOTARGS,
             "console=ttyAMA10,115200 clk_ignore_unused
-            root=/dev/%{OS_BLK_DEV}1 rootfstype=ext4 rootwait ro pci=pcie_bus_perf
+            root=/dev/%{OS_BLK_DEV}2 rootfstype=ext4 rootwait ro pci=pcie_bus_perf
             cgroup_no_v1=all systemd.unified_cgroup_hierarchy=1 cgroup_enable=memory
             ${@bb.utils.contains('DISTRO_FEATURES', 'selinux', '%{SELINUX_BOOT_ARGS}', '', d)}
-            vardir.disk=/dev/%{OS_BLK_DEV}2
-            opendisk.target=/dev/%{OS_BLK_DEV}3
+            vardir.disk=/dev/%{OS_BLK_DEV}3
+            opendisk.target=/dev/%{OS_BLK_DEV}4
             opendisk.pkcs11=optee
             aosupdate.disk=/dev/aosvg/workdirs
             aosupdate.path=sm/runtimes/rootfs
