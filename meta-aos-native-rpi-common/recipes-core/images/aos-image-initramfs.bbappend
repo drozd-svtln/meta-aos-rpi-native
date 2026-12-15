@@ -8,6 +8,7 @@ AOS_INITRAMFS_SCRIPTS += "\
     optee-os-ta \
     optee-client \
     lvm2 \
+    initramfs-module-firstrun \
 "
 
 python set_initramfs_size() {

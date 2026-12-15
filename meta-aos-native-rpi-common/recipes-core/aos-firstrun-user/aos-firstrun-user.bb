@@ -23,6 +23,12 @@ do_install() {
     install -m 0644 ${UNPACKDIR}/aos-firstrun-user.service ${D}${systemd_system_unitdir}/aos-firstrun-user.service
 }
 
+do_install:append() {
+    install -d ${D}${sysconfdir}/systemd/system/kernel-command-line.target.wants
+    ln -sf ${systemd_system_unitdir}/aos-firstrun-user.service \
+        ${D}${sysconfdir}/systemd/system/kernel-command-line.target.wants/aos-firstrun-user.service
+}
+
 FILES:${PN} += " \
     ${libexecdir}/aos-firstrun-user.sh \
     ${systemd_system_unitdir}/aos-firstrun-user.service \

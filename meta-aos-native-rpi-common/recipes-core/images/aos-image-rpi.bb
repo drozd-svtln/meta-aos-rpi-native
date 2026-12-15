@@ -46,7 +46,6 @@ IMAGE_INSTALL:append = " \
     netconfig \
     tzdata \
     sudo \
-    aos-firstrun-user \
     ${@bb.utils.contains("MACHINE_FEATURES", "rpi_can", "${CAN_PACKAGES}", "" ,d)} \
     udev-rules-rpi \
     v4l-utils \
