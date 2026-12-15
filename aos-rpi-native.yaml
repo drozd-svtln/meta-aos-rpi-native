@@ -369,7 +369,7 @@ images:
       os_aos:
         gpt_type: CA7D7CCB-63ED-4C53-861C-1742536059CC
         type: empty
-        size: 16384 MiB
+        size: 1024 MiB
 
 parameters:
   MACHINE:
