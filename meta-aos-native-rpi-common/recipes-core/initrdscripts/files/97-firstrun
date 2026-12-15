@@ -11,31 +11,46 @@ if [ ! -b "$BOOT_DEV" ]; then
     exit 0
 fi
 
-echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!1"  > /dev/kmsg 2>/dev/null || true
-
 mkdir -p "$BOOT_MNT"
 mount -t auto "$BOOT_DEV" "$BOOT_MNT"
 
 echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!2"  > /dev/kmsg 2>/dev/null || true
 
 if [ -f "$BOOT_MNT/firstrun.sh" ]; then
-    echo "Adding user provided by Raspberry Pi Imager..."
+    echo "Adding user provided by Raspberry Pi Imager..." > /dev/kmsg 2>/dev/null || true
     output=$(sed -n "s/.*userconf '\(.*\)' '\(.*\)'.*/\1 \2/p" "$BOOT_MNT/firstrun.sh")
     user=$(printf '%s\n' "$output" | awk '{print $1}')
     password=$(printf '%s\n' "$output" | awk '{print $2}')
 
+    echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!3"  > /dev/kmsg 2>/dev/null || true
+
     if [ -n "$user" ] && [ -n "$password" ]; then
+        echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!3.1"  > /dev/kmsg 2>/dev/null || true
         sed -i "s/^aos:/$user:/; s|/home/aos|/home/$user|" /etc/passwd
+
+        echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!3.2"  > /dev/kmsg 2>/dev/null || true
         escaped_password=$(printf '%s\n' "$password" | sed 's/[&/\]/\\&/g')
         sed -i "s/^aos:[^:]*/$user:$escaped_password/" /etc/shadow
         sed -i "s/\baos\b/$user/g" /etc/group
+
+        echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!4"  > /dev/kmsg 2>/dev/null || true
         if [ -d /home/aos ]; then
+            echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!4.1"  > /dev/kmsg 2>/dev/null || true
             mv /home/aos "/home/$user"
         fi
+        echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!4.2"  > /dev/kmsg 2>/dev/null || true
         rm -f "$BOOT_MNT/firstrun.sh"
+
+        echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!5"  > /dev/kmsg 2>/dev/null || true
     else
         echo "No valid user found"
     fi
+
+    echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!6"  > /dev/kmsg 2>/dev/null || true
 fi
 
+echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!7"  > /dev/kmsg 2>/dev/null || true
+
 umount "$BOOT_MNT" 2>/dev/null || true
+
+echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!8"  > /dev/kmsg 2>/dev/null || true
