@@ -4,9 +4,15 @@ set -eu
 BOOT_MNT="/run/aos-boot-firstrun"
 BOOT_DEV="/dev/mmcblk0p1"
 
+mkdir -p "/debug"
 echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+echo "aos-firstrun-user: invoked" > /dev/kmsg 2>/dev/null || true
 
-[ -b "$BOOT_DEV" ] || exit 0
+
+if [ ! -b "$BOOT_DEV" ]; then
+    echo "aos-firstrun-user: $BOOT_DEV is not a block device" > /dev/kmsg 2>/dev/null || true
+    exit 0
+fi
 
 echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 
