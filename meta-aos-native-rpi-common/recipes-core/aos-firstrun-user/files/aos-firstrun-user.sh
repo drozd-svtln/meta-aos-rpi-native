@@ -4,10 +4,16 @@ set -eu
 BOOT_MNT="/run/aos-boot-firstrun"
 BOOT_DEV="/dev/mmcblk0p1"
 
+echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+
 [ -b "$BOOT_DEV" ] || exit 0
+
+echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 
 mkdir -p "$BOOT_MNT"
 mount -t auto "$BOOT_DEV" "$BOOT_MNT"
+
+echo "Debug !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 
 if [ -f "$BOOT_MNT/firstrun.sh" ]; then
     echo "Adding user provided by Raspberry Pi Imager..."
